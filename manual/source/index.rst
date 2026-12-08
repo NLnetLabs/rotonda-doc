@@ -11,13 +11,40 @@ Rotonda |version|
    on upcoming features and changes see the `ROADMAP
    <https://community.nlnetlabs.nl/t/rotonda-roadmap-for-2026/34>`__.
 
-The composable, programmable BGP Engine
----------------------------------------
+Rotonda 0.7 is under development
+--------------------------------
 
-The current version of Rotonda allows you to open BGP and BMP sessions and
-collect incoming routes from many peers into an in-memory database, modeled as
-a Routing Information Base (RIB). It also supports importing routes from MRT
-files into this database. Conditions for accepting incoming routes and sending
+Container images for Rotonda 0.7 development builds are available `here
+<https://TODO>`_.
+
+The upcoming 0.7 release contains significant changes to the fundamental parts
+that comprise Rotonda. We publish container files for development builds for
+people who want to try out the new features that these fundamental changes
+enable, even though some other parts are missing from those builds. See
+:doc:`containers` for more info.
+
+
+Temporarily missing features
+----------------------------
+
+While reconnecting all the parts, some functionality from previous versions is
+temporarily missing. These are:
+
+- mqtt
+- bla
+- 
+
+
+-----
+
+
+Rotonda: Route collection and analysis
+--------------------------------------
+
+Rotonda collects routing information via BMP and BGP into an in-memory
+database, modeled as a Routing Information Base (RIB).
+
+Conditions for accepting incoming routes and sending
 messages to log files or a MQTT stream can be created using filters with the
 ``Roto`` programming language. The RIB can be queried through an HTTP/JSON
 API.
@@ -122,6 +149,13 @@ Open-source with professional support services
    :name: toc-quick-start
 
    quickstart
+
+.. toctree::
+   :caption: Cookbook
+   :glob:
+
+   cookbook/*
+
 
 .. toctree::
    :maxdepth: 2

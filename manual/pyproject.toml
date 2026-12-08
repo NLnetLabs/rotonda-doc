@@ -39,3 +39,10 @@ dependencies = [
     "sphinxcontrib-serializinghtml==2.0.0",
     "urllib3==2.2.3",
 ]
+
+[dependency-groups]
+dev = [
+    "sphinx-autobuild>=2025.8.25",
+]
+
+
