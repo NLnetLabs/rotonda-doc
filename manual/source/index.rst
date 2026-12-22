@@ -14,14 +14,15 @@ Rotonda |version|
 Rotonda 0.7 is under development
 --------------------------------
 
-Container images for Rotonda 0.7 development builds are available `here
-<https://TODO>`_. There are no .deb/.rpm packages yet.
+Container images for Rotonda 0.7 development builds are available on `Docker
+Hub <https://hub.docker.com/r/nlnetlabs/rotonda>`__. There are no .deb/.rpm packages yet.
 
 The upcoming 0.7 release contains significant changes to the fundamental parts
 that comprise Rotonda. We publish container files for development builds for
 people who want to try out the new features that these fundamental changes
-enable, even though some other parts are missing from those builds. See
-:doc:`containers` for more info.
+enable, even though some other parts are missing from those builds.
+
+.. _See :doc:`containers` for more info.
 
 
 (Re)implementation status
