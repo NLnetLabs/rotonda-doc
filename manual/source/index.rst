@@ -156,23 +156,24 @@ Open-source with professional support services
    :caption: Cookbook
    :glob:
 
+   ``cookbooks
    cookbook/*
 
 
-.. toctree::
-   :maxdepth: 2
-   :hidden:
-   :caption: Application
-   :name: toc-application
-
-``   application
-``
 ``.. toctree::
-``   :maxdepth: 3
+``   :maxdepth: 2
 ``   :hidden:
-``   :caption: Components
-``   :name: toc-components
-``   :glob:
+``   :caption: Application
+``   :name: toc-application
+``
+``   application
+
+.. toctree::
+   :maxdepth: 3
+   :hidden:
+   :caption: Components
+   :name: toc-components
+   :glob:
 
    components/*
 
