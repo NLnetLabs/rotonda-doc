@@ -15,7 +15,7 @@ Rotonda 0.7 is under development
 --------------------------------
 
 Container images for Rotonda 0.7 development builds are available `here
-<https://TODO>`_.
+<https://TODO>`_. There are no .deb/.rpm packages yet.
 
 The upcoming 0.7 release contains significant changes to the fundamental parts
 that comprise Rotonda. We publish container files for development builds for
@@ -24,15 +24,16 @@ enable, even though some other parts are missing from those builds. See
 :doc:`containers` for more info.
 
 
-Temporarily missing features
+(Re)implementation status
 ----------------------------
 
 While reconnecting all the parts, some functionality from previous versions is
-temporarily missing. These are:
+temporarily missing. These include:
 
-- mqtt
-- bla
-- 
+- The **logging outputs** (file, MQTT). This will come back in a more
+  ergonomic form based on recently introduced Roto features.
+- **RPKI Route Origin Validation** from Roto scripts. 
+- The **MRT-in** ingress unit.  
 
 
 -----
