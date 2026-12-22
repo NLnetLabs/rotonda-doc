@@ -24,16 +24,14 @@ Alternatively you can use this ``rotonda.conf``:
 
 .. code-block:: toml
 
-	http_listen = ["0.0.0.0:8080"]
+	http_listen = ["[::1]:8080"]
 	
 	[units.bmp-in]
 	type = "bmp-tcp-in"
-	listen = "0.0.0.0:11019"
-	http_api_path = "/bmp-routers/"
+	listen = "[::]:11019"
 
 	[units.rib]
 	type = "rib"
-	http_api_path = "/rib/"
 	sources = ["bmp-in"]
 
 	[targets.null]
@@ -84,10 +82,8 @@ this command:
 
 .. code:: console
 
-  $ curl http://localhost:8080/metrics
+  $ curl http://localhost:8080/
 
-
-(Or open the URL in a browser; also make sure to **not** add a trailing slash)
 
 Then you'll see a list of variables names with zeroes and minus ones as
 values. Again, not super exciting, but at least we are seeing the confirmation
