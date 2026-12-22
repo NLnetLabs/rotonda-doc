@@ -49,11 +49,11 @@ configuration other than the basic BMP ingress unit needed:
 
 .. code-block::
 
-    # rotonda.conf TODO double check
+    # rotonda.conf
 
     [units.bmp_in]
-    type = "bmp_tcp_in"
-    listen = "[::1]:11019"
+    type = "bmp-tcp-in"
+    listen = "[::]:11019"
 
 
 The endpoint serving the prometheus metrics lives on
