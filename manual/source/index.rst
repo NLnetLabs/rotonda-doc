@@ -163,14 +163,14 @@ Open-source with professional support services
    :caption: Application
    :name: toc-application
 
-   application
-
-.. toctree::
-   :maxdepth: 3
-   :hidden:
-   :caption: Components
-   :name: toc-components
-   :glob:
+``   application
+``
+``.. toctree::
+``   :maxdepth: 3
+``   :hidden:
+``   :caption: Components
+``   :name: toc-components
+``   :glob:
 
    components/*
 
