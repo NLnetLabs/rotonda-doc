@@ -54,46 +54,37 @@ Hopefully you’ll see output like this:
 
 .. code-block:: text
 
-	Listening for HTTP connections on 0.0.0.0:8080
-	Starting target 'null'
-	Starting unit 'bmp-in'
-	Starting unit 'rib'
-	All components are ready.
-	All components are running.
-	bmp-in: Listening for connections on 0.0.0.0:11019
+    no roto scripts path to load filters from
+    Starting target 'null'
+    Starting unit 'rib'
+    Starting unit 'bmp-in'
 
-Congratulations! You've successfully started a Rotonda pipeline. Now, let's go over the output to see that we actually did.
 
-The first line tells it that is has started a web server, listening on port
-8080, and on all interfaces. The second three lines, starting with "Starting"
-describe the components that are being started. In our case these are a Null
-Target, a `bmp-tcp-in` unit called "bmp-in", and a RIB unit called "rib".
-The next two lines, starting with "All components", tell us that the whole
-pipeline is assembled, and was started correctly. Finally, the last line tells
-that the `bmp-tcp-in` unit that we created is ready to receive BMP messages.
+Congratulations! You've successfully started a Rotonda pipeline. Now, let's go
+over the output to see that we actually did.
+
+The first line tells us that we did not configure a Roto script to be used for
+any filtering in our configured components. 
+The next three lines, starting with "Starting" describe the components that
+are being started. In our case these are a Null Target, a `bmp-tcp-in` unit
+called "bmp-in", and a RIB unit called "rib".
+
+There is more output, but the above tells us we are good to go.
 
 Using the HTTP service
 ----------------------
 
 Rotonda is now waiting for input on one of its configured and running ingress
 interfaces, not very exciting. We can however inspect some of its internal
-state. If you let the shell with Rotonda running, open another shell and issue
-this command:
-
-.. code:: console
-
-  $ curl http://localhost:8080/
+state. Open the URL to the web UI (or use curl to test it's served correctly):
 
 
-Then you'll see a list of variables names with zeroes and minus ones as
-values. Again, not super exciting, but at least we are seeing the confirmation
-that it is running and waiting.
+    http://localhost:8080/
 
-Now let’s query the minimal web UI, preferably in a browser (since it outputs
-html): `<http://localhost:8080/>`_.
 
-Hopefully, you’ll see a (for now empty) table, with column headers hinting at
-the type of information it will present once occupied.
+You should see an overview of BMP streams and BGP connections (both 0), and
+the ability to click on the `Peers overview` which naturally is still empty
+for now. 
 
 Inserting data
 --------------
@@ -105,146 +96,116 @@ capability. You'll have to configure that router or daemon to start a BMP
 session with Rotonda to the correct IP address of the machine that rotonda
 is running on (and reachable at), on port 11019. If for some reason you need
 another port, you can change that port in the ``rotonda.conf`` file that is
-currently used by Rotonda, and then send a SIGHUP to Rotonda. Restarting will
-also work, of course.
+currently used by Rotonda and restart it.
 
-If you don't have a router or routing daemon with BMP capabilities at your
-disposal you can use the `mrt-file-in` connector. The next section describes this
-process.
+.. comment::
 
-Using the `mrt-file-in` connector
----------------------------------
+    TODO add this back in once we have the mrt-in reimplemented
 
-First, you'll have to download a ``mrt`` file from somewhere. Our suggestion is to download a bview file from the `RIS (Routing Information Service) <https://ris.ripe.net>`_ project, managed and hosted by the `RIPE NCC <https://www.ripe.net>`_. One of the smallest ``mrt`` files in the whole RIS project should be `this file <https://data.ris.ripe.net/rrc26/latest-bview.gz>`_. If you download this, or any other bview file from RIS, make sure to unpack ("gunzip") it.
+    If you don't have a router or routing daemon with BMP capabilities at your
+    disposal you can use the `mrt-file-in` connector. The next section describes this
+    process.
 
-The next step is to kill your Rotonda instance, and edit the configuration file to look like this:
+    Using the `mrt-file-in` connector
+    ---------------------------------
+       
 
-.. code:: toml
+    First, you'll have to download a ``mrt`` file from somewhere. Our suggestion is to download a bview file from the `RIS (Routing Information Service) <https://ris.ripe.net>`_ project, managed and hosted by the `RIPE NCC <https://www.ripe.net>`_. One of the smallest ``mrt`` files in the whole RIS project should be `this file <https://data.ris.ripe.net/rrc26/latest-bview.gz>`_. If you download this, or any other bview file from RIS, make sure to unpack ("gunzip") it.
 
-	http_listen = ["127.0.0.1:8080"]
+    The next step is to kill your Rotonda instance, and edit the configuration file to look like this:
 
-	[units.mrt-in]
-	type = "mrt-file-in"
-	# fill out the correct path to the downloaded bview file here.
-	filename = "../bview/latest-bview-rrc26"
+    .. code:: toml
 
-	[units.rib]
-	type = "rib"
-	sources = ["mrt-in"]
+        http_listen = ["127.0.0.1:8080"]
 
-	[targets.null]
-	type = "null-out"
-	sources = "rib"
+        [units.mrt-in]
+        type = "mrt-file-in"
+        # fill out the correct path to the downloaded bview file here.
+        filename = "../bview/latest-bview-rrc26"
 
-If you now restart Rotonda with the modified configuration, you should see
-output like this:
+        [units.rib]
+        type = "rib"
+        sources = ["mrt-in"]
 
-.. code:: console
+        [targets.null]
+        type = "null-out"
+        sources = "rib"
 
-	Listening for HTTP connections on 127.0.0.1:8080
-	Starting target 'null'
-	Starting unit 'rib'
-	Starting unit 'mrt-in'
-	All components are ready.
-	All components are running.
-	processing ../bview/latest-bview-rrc26
+    If you now restart Rotonda with the modified configuration, you should see
+    output like this:
 
-A few seconds later (depending on your hardware) you should see this line added to your output:
+    .. code:: console
 
-.. code:: console
+        Listening for HTTP connections on 127.0.0.1:8080
+        Starting target 'null'
+        Starting unit 'rib'
+        Starting unit 'mrt-in'
+        All components are ready.
+        All components are running.
+        processing ../bview/latest-bview-rrc26
 
-	mrt-in: done processing ../bview/latest-bview-rrc26, emitted 3501151 routes in 8s
+    A few seconds later (depending on your hardware) you should see this line added to your output:
+
+    .. code:: console
+
+        mrt-in: done processing ../bview/latest-bview-rrc26, emitted 3501151 routes in 8s
 
 Querying the RIB
 ----------------
 
 .. tip::
 
-	I really helps if you have ``curl`` and ``jq`` installed to query the JSON API.
+    This section expects ``curl`` and ``jq`` to be available while querying
+    the JSON API.
 
-You should now have routes loaded into the RIB in Rotonda, and we're now going
-to query them. We have to do some second guessing as to what's in your RIB,
-though. If you somehow loaded (at least) a full table, it shouldn't be too
-hard. Let's try:
+Assuming your router is now successfully sending BMP data, you should now have
+routes loaded into the RIB in Rotonda. Now, we're going to query them.
+
+The endpoints for the RIB contents are divided per AFI/SAFI:
+
+    /ribs/{afisafi}/routes
+
+For the unicast address families, we ask for a specific prefix:
+
+    ribs/ipv4unicast/routes/{prefix}/{prefix_len}
+
+    ribs/ipv6unicast/routes/{prefix}/{prefix_len}
+
+.. warning::
+
+    Querying for all the routes without limiting the result to a certain
+    prefix might result in huge responses. If your router is sending full
+    table's worth of routes to Rotonda, pick a prefix you expect to be in
+    there. If you are running a smaller network or a test/lab setup,
+    retrieving all routes should be OK.
+
+Let's try a specific IPv4 prefix:
 
 .. code:: console
 
 	$ curl -s http://localhost:8080/api/v1/ribs/ipv4unicast/routes/213.0.0.0/16 | jq .
 
-You should see output that starts with a field called "data", filled with
-a one or more objects, that all have distinct values in their "ingress_id"
-field. Next to the "data" field, there should also be a field called
-"included" that is has an empty object ("{]}") as value.
+You should see output that starts with a field called ``"data"``, filled with
+a one or more objects, that all have distinct values in their ``"ingress_id"``
+field. Next to the ``"data"`` field, there should also be a field called
+``"included"`` that is has an empty object (``{}``) as value.
 
 If you get an empty "data" field in the root, you could do one of two things.
-First, query for a prefix that you know is actually in the data that you fed
-into Rotonda, like so:
+First, query for a prefix that you know is actually in the data. Or, you could
+try to add another query parameter, called
+``includes=moreSpecifics``, like so:
 
 .. code:: console
 
-	$ curl -s http://localhost:8080/api/v1/ribs/ipv4unicast/routes/<ADDRESS_PART_OF_PREFIX>/<PREFIX_LENGTH> | jq .
+	$ curl -s http://localhost:8080/api/v1/ribs/ipv4unicast/routes/21.0.0.0/8?includes=moreSpecifics
 
-Second, you could try to add another query parameter, called
-``include=moreSpecifics``, like so:
-
-.. code:: console
-
-	$ curl -s http://localhost:8080/api/v1/ribs/ipv4unicast/routes/<ADDRESS_PATH_OF_PREFIX>/<PREFIX_LENGTH>?include=moreSpecifics
-
-If you try a fairly large prefix, say a /16, you increase the chance of
-hitting an actual prefix.
+If you try a fairly large prefix, like the /8 in this example, you increase
+the chance of hitting an actual prefix.
 
 Your output should now include all more specific prefixes found for the one
-requested, in the "include" field in the root of the result JSON Object.
-
-Adding a filter
----------------
-
-Certain Rotonda components have filters built in. One of these components is a
-RIB. The RIB filter can create a so-called verdict, ``accept`` or ``reject``,
-that Rotonda uses to determine whether to store the route passing through the
-filter in the RIB. The filter can also used to create a log message.
-
-Let's create a filter. First, kill you current Rotonda instance. Second,
-create a file called ``filters.roto``, preferably in the same directory as the
-``rotonda.conf`` file you're using. It should contain this:
-
-.. code:: roto
-
-	filter rib-in-pre(
-	    output: Log,
-	    route: Route,
-	    context: RouteContext,
-	) {
-
-	    define {
-	        my_prefix = 209.127.80.0/20;
-	    }
-
-	    apply {
-	        if route.prefix_matches(my_prefix) {
-	            accept
-	        } else {
-	            reject            
-	        }
-	    }
-	}
+requested, in the ``"include"`` field in the root of the result JSON Object.
 
 
-Now, add a line at the top of your ``rotonda.conf``:
+See the :ref:`JSON endpoints documention <api/global:json endpoints>` for all
+the available query and filtering options.
 
-.. code:: toml
-
-	roto_script = "filters.roto"
-
-Restart your Rotonda. If you now go to the status page, `<https://
-localhost:8080/status>`_, you'll see that rib_unit_num_items is set to 1.
-Rotonda filtered out all prefixes, except for the one we specified in the
-``define`` section. If you now query this particular prefix in the RIB with:
-
-.. code:: console
-
-	curl -s http://localhost:8080/api/v1/ribs/ipv4unicast/routes/209.127.80.0/20
-
-You'll see approximately three entries in the "data" object: one for each peer
-in the mrt file that announced this prefix to the RIS collector.
