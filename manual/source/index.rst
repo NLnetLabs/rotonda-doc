@@ -157,7 +157,7 @@ Open-source with professional support services
    :glob:
 
    ``cookbooks
-   cookbook/*
+   cookbook/grafana
 
 
 ``.. toctree::

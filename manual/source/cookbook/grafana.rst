@@ -56,14 +56,35 @@ configuration other than the basic BMP ingress unit needed:
     listen = "[::1]:11019"
 
 
-.. todo::
+The endpoint serving the prometheus metrics lives on
 
-    The endpoint serving the prometheus metrics lives on 
-    `/api/v1/ng/TODO`
+    http://localhost:8080/api/v1/bmp_stats_reports_metrics
+
+Configure Prometheus
+--------------------
+
+In your Prometheus config, likely at `/etc/prometheus/prometheus.yml`, add a
+job to `scrape_configs` point to our endpoint:
+
+.. code-block::
+
+  - job_name: rotonda_bmp_stats
+    metrics_path: 'api/v1/bmp_stats_reports_metrics'
+    static_configs:
+      - targets: ['localhost:8080']
 
 
 Configure Grafana
 -----------------
 
-Import from repo/some/dir/grafana.json
 
+Download and import :download:`our grafana dashboard
+</_static/grafana_dashboard.json>` into your Grafana instance.
+
+In Grafana, go to Dashboards, click the blue New button and select 'import
+dashboard'. There, upload the .json file, optionally change the Name, and
+click Import.
+
+If your Prometheus has been scraping for a while, you should see some graphs
+appear right away. If not, you might have to wait a few minutes before
+the plots show data.
