@@ -1,8 +1,8 @@
 File-based Configuration
 ========================
 
-Rotonda 0.2 should normally run as a daemon, and a configuration file is
-required using the ``-c`` option. This may change for future versions of Rotonda.
+Rotonda runs as a daemon, taking its configuration from the mandatory ``-c``
+option pointing to a configuration file.
 
 If you've installed Rotonda through a package manager, a simple configuration
 file is included in ``/etc/rotonda/rotonda.conf``.
