@@ -12,76 +12,31 @@ bmp-tcp-in
 This unit implements an :RFC:`7854` "BGP Monitoring Protocol (BMP)"
 "monitoring station" [1] by listening on a specified TCP/IP address and port
 number for incoming connections from zero or more BMP capable routers. This
-unit processes the incoming raw BMP messages through a BMP state machine in
-order to extract, store and propagate downstream the route announcements and
-withdrawals.
-
-This unit extends the HTTP API with endpoints that output HTML and text
-formatted information about the monitored routers currently streaming data
-into Rotonda. These endpoints are intended for operators as a diagnostic
-aid and not for automation purposes. The output format is not intended to be
-machine readable and may change without warning.
+unit processes the incoming raw BMP messages to extract routing information
+and statistics reports.
 
 Pipeline Interaction
 ^^^^^^^^^^^^^^^^^^^^
 
 The ``bmp-tcp-in`` component ingests BMP Messages from a source over a
-configured TCP session, optionally filters them, and explodes the NLRI
-into separate ``(Prefix, Route, RouteContext)`` tuples, that are sent into the
-pipeline.
+configured TCP session, optionally filters them, and send the routing
+information on towards the configured RIB.
 
-Rotonda will assign one unique ``ingress_id`` per router present in the stream
-produced by a ``bmp-tcp-in`` connector. Closing and opening the session may
-lead to different ids per router.
+Rotonda will assign one unique ``ingress_id`` per monitored router present in
+the stream produced by a ``bmp-tcp-in`` connector. Closing and opening the
+session may lead to different ids per router.
 
-.. raw:: html
-
-	<pre style="font-family: menlo,mono; font-weight: 400; font-size:0.75em;">
-	                       HTTP API
-	                         │ ▲
-	                         │ │
-	          ┌──────────────▼─┴───────────────┐
-	TCP/IP ───▶BmpMessage──▶filter──▶BmpMessage├──▶N * (Prefix,Route,RouteContext)
-	          └───────────────┬────────────────┘
-	                          │
-	              ┌───────────▼──────────────┐
-	              │0..M values of Log output │
-	              └──────────────────────────┘
-	</pre>
 
 Filtering
 ^^^^^^^^^
 
-The ``bmp-tcp-in`` connector has a programmable Roto filter built-in with a
-hard-coded name ``bmp_in``, and it should be included in the Roto filter file
-specified in the Rotonda configuration. The type of this Roto filter is:
+The ``bmp-tcp-in`` connector has a programmable Roto filter built-in with the
+hard-coded name ``bmp_in``. If a filter with that name is present in the
+configured `roto_script`, it will be called for every incoming BMP message.
 
-.. describe:: filter bmp_in(Log, BmpMsg, Provenance) -> Verdict
-
-	Argument Types
-	--------------
-
-	.. describe:: Log
-
-	Handle to emit log entries to a configured output, such as ``mqtt-out``.
-
-	.. describe:: BmpMsg
-
-	The BMP Message that is flowing through this filter. It can be inspected, 
-	and will be sent out unmodified. Note that the individual parts of the
-	NLRI of the message cannot be inspected. If you wish to do this, you
-	should do this further in the pipeline, e.g. on the filter in a RIB.
-
-	.. describe:: Provenance
-
-	Contextual data about the session.
-	
-	Return Value
-	------------
-
-	.. describe:: Verdict
-	
-	The resulting value of this filter, either ``accept`` or ``reject``.
+The packaged roto example contains an example ``bmp_in`` filter with an
+explanation of the expected parameters. See :ref:`Roto types
+<roto/02_rotonda_std/index:types>` for more details on the used types.
 
 Configuration Options
 ^^^^^^^^^^^^^^^^^^^^^
@@ -110,70 +65,37 @@ routers, in the form of: `"ip_address:port"`.
 	
 Example: ``listen = "0.0.0.0:11019"``.
 
-.. describe:: http_api_path (optional)
-
-The relative URL prefix for HTTP REST API calls responded to by this instance
-of this unit.
-	
-Defaults to ``/bmp-routers/``.
 
 bgp-tcp-in
 ----------
 
 This unit listens on a specified TCP/IP address and port number for incoming
 connections from zero or more :RFC:`4271` [1] BGP speakers. Currently
-supported AFI/SAFI combinations are IPv4/Unicast, IPv6/Unicast, IPv4/Multicast
-and IPv6/Multicast.
+supported AFI/SAFI combinations are IPv4/Unicast and IPv6/Unicast.
+
+.. comment: and EVPN (AFI/SAFI 25/70). `` needs some testing first
 
 Pipeline Interaction
 ^^^^^^^^^^^^^^^^^^^^
 
-The ``bgp-tcp-in`` component ingests BGP UPDATE Messages from a source,
-optionally filters them, and explodes the NLRI into separate ``(Prefix, Route,
-RouteContext)`` tuples, that are sent out into the pipeline.
+The ``bgp-tcp-in`` passively waits for incoming BGP sessions. Once
+established, it ingests BGP UPDATE Messages, optionally filters them, and
+sends the routing information on towards the RIB.
 
 Rotonda will create one unique ``ingress_id`` per session per ``bgp-tcp-in``
 connector.
 
-.. raw:: html
-
-	<pre style="font-family: menlo,mono; font-weight: 400; font-size:0.75em;">
-	          ┌──────────────────────────────────┐
-	TCP/IP ───▶ BgpMessage──▶filter──▶BgpMessage ├──▶ N * (Prefix,Route,RouteContext)
-	          └──────────────────────────────────┘
-	</pre>
-
 Filtering
 ^^^^^^^^^
 
-The ``bgp-tcp-in`` connector has a programmable Roto filter built-in with a
-hard-coded name ``bgp_in``, and it should be included in the Roto filter file
-specified in the Rotonda configuration. The type of this Roto filter is:
+The ``bgp-tcp-in`` connector has an optional programmable Roto filter built-in
+with the hard-coded name ``bgp_in``. If a filter with that name is present in
+the configured `roto_script`, it will be called for every incoming BGP UPDATE
+message.
 
-.. describe:: filter bgp_in(Log, BgpMsg, Provenance) -> Verdict
-
-	Argument Types
-	--------------
-
-	.. describe:: Log
-
-	Handle to emit log entries to a configured output, such as ``mqtt-out``.
-
-	.. describe:: BgpMsg (read-only)
-
-	The BGP UPDATE Message that is flowing through this filter. It can be
-	inspected, and will be sent out unmodified.
-
-	.. describe:: Provenance (read-only)
-
-	Contextual data about the session.
-	
-	Return Value
-	------------
-
-	.. describe:: Verdict
-	
-	The resulting value of this filter, either ``accept`` or ``reject``.
+The packaged roto example contains an example ``bgp_in`` filter with an
+explanation of the expected parameters. See :ref:`Roto types
+<roto/02_rotonda_std/index:types>` for more details on the used types.
 
 Configuration Options
 ^^^^^^^^^^^^^^^^^^^^^
@@ -272,79 +194,86 @@ of the ``sources`` field in a receiving component.
     If this setting is omitted or set to the empty list, the session will only
     carry conventional IPv4 Unicast information.
 
-    Currently supported are: [``"Ipv4Unicast"``, ``"Ipv6Unicast"``, ``"Ipv4Multicast"``, ``"Ipv6Multicast"``]
+    Currently supported are: [``"Ipv4Unicast"``, ``"Ipv6Unicast"``]
 
-mrt-file-in `(experimental)`
-----------------------------
+.. comment::
 
-This unit can take one or several ``mrt`` files (:RFC:`6396`) and ingest the
-contents of the table dumps in it.
+    mrt-file-in `(experimental)`
+    ----------------------------
 
-It will load all the RIB entries and load them into a Rotonda RIB. Routes will
-be stored per peer.
+    This unit can take one or several ``mrt`` files (:RFC:`6396`) and ingest the
+    contents of the table dumps in it.
 
-Currently, the ``mrt-file-in`` connector does not offer any programmable
-filtering.  You can, however, filter further on in the pipeline, e.g. in the
-filter of a
-receiving RIB.
+    It will load all the RIB entries and load them into a Rotonda RIB. Routes will
+    be stored per peer.
 
-Pipeline Interaction
-^^^^^^^^^^^^^^^^^^^^
+    Currently, the ``mrt-file-in`` connector does not offer any programmable
+    filtering.  You can, however, filter further on in the pipeline, e.g. in the
+    filter of a
+    receiving RIB.
 
-The ``mrt-file-in`` component ingests MRT messages from a file, extracts all the
-peers mentioned in the ``PEER_INDEX_TABLE`` in the TableDump, and all the
-BGP messages encapsulated in it. It then explodes all the BGP messages into
-``(prefix, Route, RouteContext)`` tuples. It keeps a session open for the file
-for the duration of the lifetime of the component.
+    Pipeline Interaction
+    ^^^^^^^^^^^^^^^^^^^^
 
-Rotonda will assign one ``ingress_id`` per peer found in the TableDump table.
+    The ``mrt-file-in`` component ingests MRT messages from a file, extracts all the
+    peers mentioned in the ``PEER_INDEX_TABLE`` in the TableDump, and all the
+    BGP messages encapsulated in it. It then explodes all the BGP messages into
+    ``(prefix, Route, RouteContext)`` tuples. It keeps a session open for the file
+    for the duration of the lifetime of the component.
 
-.. raw:: html
+    Rotonda will assign one ``ingress_id`` per peer found in the TableDump table.
 
-	<pre style="font-family: menlo,mono; font-weight: 400; font-size:0.75em;">
-	        ┌──────────────────────────┐
-	file ───▶ MrtMessage─┬▶BgpMessage  │
-	        │            │             ├──▶ N * (Prefix,Route,RouteContext)
-	        │            └▶RibTableDump│
-	        └──────────────────────────┘
-	</pre>
+    .. raw:: html
+
+        <pre style="font-family: menlo,mono; font-weight: 400; font-size:0.75em;">
+                ┌──────────────────────────┐
+        file ───▶ MrtMessage─┬▶BgpMessage  │
+                │            │             ├──▶ N * (Prefix,Route,RouteContext)
+                │            └▶RibTableDump│
+                └──────────────────────────┘
+        </pre>
 
 
-Configuration Options
-^^^^^^^^^^^^^^^^^^^^^
+    Configuration Options
+    ^^^^^^^^^^^^^^^^^^^^^
 
-The ``mrt-file-in`` component can be defined in the Rotonda configuration file,
-like this:
+    The ``mrt-file-in`` component can be defined in the Rotonda configuration file,
+    like this:
 
-.. code-block:: text
+    .. code-block:: text
 
-	[units.<NAME>]
-	type = "mrt-file-in"
-	filename = ["dump.mrt", "updates1.mrt", "updates2.mrt"]
-	update_path = "path/to/updates"
+        [units.<NAME>]
+        type = "mrt-file-in"
+        filename = ["dump.mrt", "updates1.mrt", "updates2.mrt"]
+        update_path = "path/to/updates"
 
-where ``<NAME>`` is the name of the component, to be referenced in the value
-of the ``sources`` field in a receiving component.
+    where ``<NAME>`` is the name of the component, to be referenced in the value
+    of the ``sources`` field in a receiving component.
 
-.. describe:: type (mandatory)
+    .. describe:: type (mandatory)
 
-	This must be set to `mrt-file-in` for this type of connector.
+        This must be set to `mrt-file-in` for this type of connector.
 
-.. describe:: filename (mandatory)
+    .. describe:: filename (mandatory)
 
-    The path to the one or multiple ``mrt`` files, either 'RIB dumps' containing
-    complete tables, or 'updates' containing BGP messages.
+        The path to the one or multiple ``mrt`` files, either 'RIB dumps' containing
+        complete tables, or 'updates' containing BGP messages.
 
-.. describe:: update_path (optional)
+    .. describe:: update_path (optional)
 
-	The path on the filesystem from where files can be queued for processing.
-	When set, an API endpoint on ``/mrt/<NAME>?queue=<FILENAME>`` is enabled.
-	If ``<FILENAME>`` is not under the configured ``update_path``, it will not
-	be processed.
+        The path on the filesystem from where files can be queued for processing.
+        When set, an API endpoint on ``/mrt/<NAME>?queue=<FILENAME>`` is enabled.
+        If ``<FILENAME>`` is not under the configured ``update_path``, it will not
+        be processed.
 
 
 rtr-tcp-in
 ----------
+
+.. warning::
+   
+   This connector can be figured but the incoming RTR data is currently not
+   used in the Rotonda 0.7 codebase.
 
 This unit connects to Relying Party software or cache, obtaining RPKI
 information via the RTR protocol. It is able to retrieve VRPs (from ROAs),
